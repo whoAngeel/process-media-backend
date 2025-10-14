@@ -1,7 +1,7 @@
 # Etapa 1: build
-FROM golang:1.23-alpine as builder
+FROM golang:tip-trixie as builder
 
-RUN apk add --no-cache git 
+RUN apt-get update && apt-get install -y git 
 
 WORKDIR /app
 
