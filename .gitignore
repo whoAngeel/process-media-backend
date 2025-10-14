@@ -1,0 +1,41 @@
+# Binarios
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+/tmp
+
+# Air
+tmp/
+*.log
+build-errors.log
+
+# Test binary
+*.test
+
+# Output
+*.out
+
+# Dependency directories
+vendor/
+
+# Go workspace file
+go.work
+
+# Environment variables
+.env
+.env.local
+
+# Storage (archivos subidos por usuarios)
+storage/uploads/*
+storage/processed/*
+!storage/uploads/.gitkeep
+!storage/processed/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

@@ -1,0 +1,38 @@
+# Etapa 1: build
+# Usamos una imagen de Go basada en Debian
+FROM golang:tip-trixie AS builder
+
+# Instalar git usando el gestor de paquetes de Debian (apt)
+# Siempre se debe hacer un 'update' antes de 'install'
+RUN apt-get update && apt-get install -y git 
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+# Descargar dependencias
+RUN go mod download
+
+COPY . .
+
+# compilar el binario
+# Se usa CGO_ENABLED=0 para asegurar que el binario sea estático 
+# y se pueda copiar a la imagen base Alpine (stage 2)
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main ./cmd/server
+
+# etapa 2: runtime (Imagen final más pequeña)
+FROM alpine:latest
+
+# instalar certificados ssl necesarios para https
+RUN apk --no-cache add ca-certificates
+
+WORKDIR /root/
+
+# Copiar el binario compilado de la etapa 'builder'
+COPY --from=builder /app/main .
+
+# Copiar la carpeta de almacenamiento de la etapa 'builder'
+COPY --from=builder /app/storage ./storage
+
+EXPOSE 4000
+
+CMD ["./main"]

@@ -1,30 +1,25 @@
-# Etapa 1: build
-FROM golang:tip-trixie as builder
+FROM golang:1.25.3-alpine3.22
 
-RUN apt-get update && apt-get install -y git 
+# Instalar Air para hot reload
+RUN go install github.com/air-verse/air@latest
+
+# Instalar herramientas de desarrollo útiles
+RUN apk add --no-cache git
 
 WORKDIR /app
 
+# Copiar archivos de módulos primero (para cache de Docker)
 COPY go.mod go.sum ./
 RUN go mod download
 
+# Copiar todo el código fuente
 COPY . .
 
-# compilar el binario
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main ./cmd/server
+# Crear directorio tmp para Air
+RUN mkdir -p tmp
 
-# etapa 2: runtime
-FROM alpine:latest
-
-# instalar certificados ssl necesarios para https
-RUN apk --no-cache add ca-certificates
-
-WORKDIR /root/
-
-COPY --from=builder /app/main .
-
-COPY --from=builder /app/storage ./storage
-
+# Exponer el puerto
 EXPOSE 4000
 
-CMD ["./main"]
+# Iniciar Air
+CMD ["air", "-c", ".air.toml"]

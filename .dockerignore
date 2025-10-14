@@ -1,38 +1,21 @@
-# Git
+# Ignorar control de versiones de Git
 .git
-.gitignore
+.github
 
-# Binarios compilados
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-main
+# Ignorar archivos de configuración de IDEs y editores
+.vscode
+.idea
 
-# Archivos de testing
-*.test
-*.out
-
-# Dependencias
-vendor/
-
-# IDEs
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# Sistema operativo
+# Ignorar archivos del sistema operativo
 .DS_Store
 Thumbs.db
 
-# Variables de entorno locales
-.env.local
+# Ignorar el directorio temporal que crea Air
+tmp
 
-# Logs
-*.log
+# Ignorar binarios compilados localmente
+*.exe
+*.out
 
-# Archivos temporales
-tmp/
-temp/
+# Ignorar archivos de entorno locales
+.env

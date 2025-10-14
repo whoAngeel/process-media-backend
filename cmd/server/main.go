@@ -30,7 +30,7 @@ func main() {
 
 	// configurar cors permisvo para desarrollo local
 	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:*", "http://127.0.0.1:8"},
+		AllowOrigins:     []string{"http://localhost:*", "http://127.0.0.1:*", "http://host.docker.internal:*"},
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
 		ExposeHeaders:    []string{"Content-Length"},
@@ -63,9 +63,10 @@ func main() {
 
 func healthCheck(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
-		"status":    "ok",
+		"status":    "OK - HOT RELOAD TEST", // ← CAMBIAR ESTA LÍNEA
 		"timestamp": time.Now().Unix(),
 		"service":   "media-processor",
+		"version":   "1.1.0",
 	})
 }
 
@@ -79,7 +80,7 @@ func dbHealthCheck(c *gin.Context) {
 
 	}
 	c.JSON(http.StatusOK, gin.H{
-		"status":   "ok",
+		"status":   "OK",
 		"database": "connected",
 	})
 }

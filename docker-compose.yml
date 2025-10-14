@@ -1,20 +1,19 @@
+
 services:
-  postgres: 
-    image: postgres:15.14-alpine3.21
-    container_name: media-processor-db
+  postgres:
+    image: postgres:16-alpine
+    container_name: media_processor_db
+    restart: unless-stopped
     environment:
       POSTGRES_USER: mediauser
       POSTGRES_PASSWORD: mediapass
       POSTGRES_DB: media_processor
-    ports: 
+    ports:
       - "5432:5432"
     volumes:
-      # persistir datos en la bd
       - postgres_data:/var/lib/postgresql/data
-      # auto ejecutar migraciones al iniciar
-      - ./migrations:/docker-entrypoint-initdb.d
     networks:
-      - media-network
+      - media_network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mediauser -d media_processor"]
       interval: 10s
@@ -22,10 +21,13 @@ services:
       retries: 5
 
   backend:
-    build: 
+    build:
       context: .
-      dockerfile: Dockerfile  
-    container_name: media-processor-backend
+      dockerfile: Dockerfile
+    container_name: media_processor_backend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
     environment:
       PORT: 4000
       GIN_MODE: debug
@@ -35,32 +37,45 @@ services:
       DB_PASSWORD: mediapass
       DB_NAME: media_processor
       DB_SSLMODE: disable
-    ports:
-      - "4000:4000"
     volumes:
-    # hot reload en desarrollo
-      - .:/app
-      # persistir archivos subidos
-      - ./storage:/root/storage
+      # Usar delegated en macOS/Windows para mejor performance de sincronización
+      - .:/app:delegated
+      # Excluir tmp como volumen anónimo
+      - /app/tmp
+      # Cache de módulos
+      - go_modules:/go/pkg/mod
     depends_on:
       postgres:
         condition: service_healthy
     networks:
-      - media-network
-  adminer:
-    image: adminer:latest
-    container_name: media-processor-adminer
-    ports: 
-      - "8081:8080"
+      - media_network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: media_processor_pgadmin
+    restart: unless-stopped
     environment:
-      ADMINER_DEFAULT_SERVER: postgres
+      PGADMIN_DEFAULT_EMAIL: admin@mediaprocessor.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - media_network
     depends_on:
       - postgres
-    networks:
-      - media-network
-    
-networks:
-  media-network:
-    driver: bridge
+
 volumes:
   postgres_data:
+    driver: local
+  pgadmin_data:
+    driver: local
+  go_modules:
+    driver: local
+
+networks:
+  media_network:
+    driver: bridge
