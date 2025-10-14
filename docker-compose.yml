@@ -1,0 +1,66 @@
+services:
+  postgres: 
+    image: postgres:16-alpine
+    container_name: media-processor-db
+    environment:
+      POSTGRES_USER: mediauser
+      POSTGRES_PASSWORD: mediapass
+      POSTGRES_DB: media_processor
+    ports: 
+      - "5432:5432"
+    volumes:
+      # persistir datos en la bd
+      - postgres_data:/var/lib/postgresql/data
+      # auto ejecutar migraciones al iniciar
+      - ./migrations:/docker-entrypoint-initdb.d
+    networks:
+      - media-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mediauser -d media_processor"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: 
+      context: .
+      dockerfile: Dockerfile  
+    container_name: media-processor-backend
+    environment:
+      PORT: 4000
+      GIN_MODE: debug
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: mediauser
+      DB_PASSWORD: mediapass
+      DB_NAME: media_processor
+      DB_SSLMODE: disable
+    ports:
+      - "4000:4000"
+    volumes:
+    # hot reload en desarrollo
+      - .:/app
+      # persistir archivos subidos
+      - ./storage:/root/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - media-network
+  adminer:
+    image: adminer:latest
+    container_name: media-processor-adminer
+    ports: 
+      - "8081:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      - postgres
+    networks:
+      - media-network
+    
+networks:
+  media-network:
+    driver: bridge
+volumes:
+  postgres_data:
