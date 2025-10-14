@@ -63,7 +63,7 @@ func main() {
 
 func healthCheck(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
-		"status":    "OK - HOT RELOAD TEST", // ← CAMBIAR ESTA LÍNEA
+		"status":    "OK - HOT RELOAD TEST",
 		"timestamp": time.Now().Unix(),
 		"service":   "media-processor",
 		"version":   "1.1.0",
