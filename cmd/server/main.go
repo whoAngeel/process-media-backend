@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"media-processor/internal/database"
 	"net/http"
 	"os"
 	"time"
@@ -15,6 +16,11 @@ func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Println("Advertencia: No se encontro archivo .env, usando variables del sistema")
 	}
+
+	if err := database.Connect(); err != nil {
+		log.Fatalf("Error fatal al conectar a la base de datos: %v", err)
+	}
+	defer database.Close()
 
 	if os.Getenv("GIN_MODE") == "" {
 		gin.SetMode(gin.DebugMode)
@@ -37,6 +43,7 @@ func main() {
 	api := router.Group("/api")
 	{
 		api.GET("/health", healthCheck)
+		api.GET("/health/db", dbHealthCheck)
 	}
 
 	// obtener puerto desde la variable de entorno o usar 8080 por defecto
@@ -59,5 +66,20 @@ func healthCheck(c *gin.Context) {
 		"status":    "ok",
 		"timestamp": time.Now().Unix(),
 		"service":   "media-processor",
+	})
+}
+
+func dbHealthCheck(c *gin.Context) {
+	if err := database.DB.Ping(); err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{
+			"status": "error",
+			"error":  "Database connection failed",
+		})
+		return
+
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"status":   "ok",
+		"database": "connected",
 	})
 }
